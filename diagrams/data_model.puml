@@ -1,0 +1,16 @@
+@startuml
+title Необязательная история общего чата (SQLite)
+entity "messages" as messages {
+  * id : INTEGER <<PK>>
+  --
+  * sender : TEXT
+  * message : TEXT
+  * scheme : TEXT
+  * created_at : TEXT
+}
+note right of messages
+  Одна строка на принятое сообщение.
+  Новому участнику выбираются
+  20 записей с наибольшими id.
+end note
+@enduml

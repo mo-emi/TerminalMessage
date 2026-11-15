@@ -1,0 +1,15 @@
+.venv/
+build/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.presentation-build/
+.codex-finalizer/
+.chart-data-*/
+*.sqlite3
+*.sqlite
+*.db
+*.sqlite3-*
+*.sqlite-*
+*.db-*

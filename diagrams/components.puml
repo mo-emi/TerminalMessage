@@ -1,0 +1,32 @@
+@startuml
+title Компоненты терминального проекта channel-lab
+skinparam componentStyle rectangle
+
+actor "Участники\n(два и более)" as Users
+component "CLI-клиент\n(отдельный процесс у каждого)" as Client
+component "Кодирование, помехи\nи подсчёт ошибок" as Channel
+component "TCP-сервер" as Server
+component "Декодирование\nreceive()" as Decoder
+component "ChatRoom\nучастники и рассылка" as Room
+component "Очереди и потоки записи\nChatClient.write_events()" as Writers
+component "Одноразовый send и\nэкспериментальные скрипты" as Results
+database "SQLite: история\nнеобязательно" as Store
+cloud "Tailscale Funnel + TLS\nпубличный путь не проверен" as Funnel
+
+Users --> Client : ввод и чтение
+Client --> Channel : текст UTF-8
+Channel --> Server : TCP-кадр с битами
+Client ..> Funnel : опциональный TLS-вход
+Funnel ..> Server : TCP на 127.0.0.1
+Server --> Decoder : принятые биты
+Decoder --> Room : восстановленный текст
+Room --> Writers : enqueue(событие)
+Writers --> Client : send_frame(событие)
+Room --> Store : запись при --history-db
+Results --> Server : send / измерения
+
+note bottom of Channel
+  Ошибки считает каждый клиент сравнением
+  закодированных и искажённых битов.
+end note
+@enduml

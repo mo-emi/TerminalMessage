@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    id="Definitions_ChannelLab"
+    targetNamespace="https://channel-lab.local/bpmn">
+  <bpmn:process id="Process_MessageDelivery" name="Передача сообщения в общем чате" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Chat">
+      <bpmn:lane id="Lane_Client" name="CLI-клиент отправителя">
+        <bpmn:flowNodeRef>Start_Input</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Encode</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Noise</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Send</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Server" name="TCP-сервер">
+        <bpmn:flowNodeRef>Task_Receive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Decode</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Broadcast</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Broadcast</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Input" name="Сообщение введено в терминале">
+      <bpmn:outgoing>Flow_Start_Encode</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_Encode" name="Кодировать UTF-8">
+      <bpmn:incoming>Flow_Start_Encode</bpmn:incoming>
+      <bpmn:outgoing>Flow_Encode_Noise</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Noise" name="Внести помеху">
+      <bpmn:incoming>Flow_Encode_Noise</bpmn:incoming>
+      <bpmn:outgoing>Flow_Noise_Send</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Send" name="Передать TCP-кадр">
+      <bpmn:incoming>Flow_Noise_Send</bpmn:incoming>
+      <bpmn:outgoing>Flow_Send_Receive</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Receive" name="Принять биты">
+      <bpmn:incoming>Flow_Send_Receive</bpmn:incoming>
+      <bpmn:outgoing>Flow_Receive_Decode</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Decode" name="Декодировать текст">
+      <bpmn:incoming>Flow_Receive_Decode</bpmn:incoming>
+      <bpmn:outgoing>Flow_Decode_Broadcast</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Broadcast" name="Разослать участникам">
+      <bpmn:incoming>Flow_Decode_Broadcast</bpmn:incoming>
+      <bpmn:outgoing>Flow_Broadcast_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Broadcast" name="Рассылка запущена">
+      <bpmn:incoming>Flow_Broadcast_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Start_Encode" sourceRef="Start_Input" targetRef="Task_Encode"/>
+    <bpmn:sequenceFlow id="Flow_Encode_Noise" sourceRef="Task_Encode" targetRef="Task_Noise"/>
+    <bpmn:sequenceFlow id="Flow_Noise_Send" sourceRef="Task_Noise" targetRef="Task_Send"/>
+    <bpmn:sequenceFlow id="Flow_Send_Receive" sourceRef="Task_Send" targetRef="Task_Receive"/>
+    <bpmn:sequenceFlow id="Flow_Receive_Decode" sourceRef="Task_Receive" targetRef="Task_Decode"/>
+    <bpmn:sequenceFlow id="Flow_Decode_Broadcast" sourceRef="Task_Decode" targetRef="Task_Broadcast"/>
+    <bpmn:sequenceFlow id="Flow_Broadcast_End" sourceRef="Task_Broadcast" targetRef="End_Broadcast"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_MessageDelivery">
+    <bpmndi:BPMNPlane id="Plane_MessageDelivery" bpmnElement="Process_MessageDelivery">
+      <bpmndi:BPMNShape id="Shape_Lane_Client" bpmnElement="Lane_Client" isHorizontal="true">
+        <dc:Bounds x="100" y="80" width="770" height="180"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Server" bpmnElement="Lane_Server" isHorizontal="true">
+        <dc:Bounds x="100" y="260" width="770" height="180"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_Input" bpmnElement="Start_Input">
+        <dc:Bounds x="145" y="152" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Encode" bpmnElement="Task_Encode">
+        <dc:Bounds x="210" y="130" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Noise" bpmnElement="Task_Noise">
+        <dc:Bounds x="330" y="130" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Send" bpmnElement="Task_Send">
+        <dc:Bounds x="450" y="130" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Receive" bpmnElement="Task_Receive">
+        <dc:Bounds x="450" y="310" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Decode" bpmnElement="Task_Decode">
+        <dc:Bounds x="570" y="310" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Broadcast" bpmnElement="Task_Broadcast">
+        <dc:Bounds x="690" y="310" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Broadcast" bpmnElement="End_Broadcast">
+        <dc:Bounds x="810" y="332" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_Start_Encode" bpmnElement="Flow_Start_Encode">
+        <di:waypoint x="181" y="170"/>
+        <di:waypoint x="210" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Encode_Noise" bpmnElement="Flow_Encode_Noise">
+        <di:waypoint x="310" y="170"/>
+        <di:waypoint x="330" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Noise_Send" bpmnElement="Flow_Noise_Send">
+        <di:waypoint x="430" y="170"/>
+        <di:waypoint x="450" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Send_Receive" bpmnElement="Flow_Send_Receive">
+        <di:waypoint x="500" y="210"/>
+        <di:waypoint x="500" y="310"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Receive_Decode" bpmnElement="Flow_Receive_Decode">
+        <di:waypoint x="550" y="350"/>
+        <di:waypoint x="570" y="350"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Decode_Broadcast" bpmnElement="Flow_Decode_Broadcast">
+        <di:waypoint x="670" y="350"/>
+        <di:waypoint x="690" y="350"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Broadcast_End" bpmnElement="Flow_Broadcast_End">
+        <di:waypoint x="790" y="350"/>
+        <di:waypoint x="810" y="350"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "channel-lab"
+version = "0.3.1"
+description = "Educational TCP chat with a controlled noisy binary channel"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+report = ["reportlab>=4.0"]
+
+[project.scripts]
+channel-lab = "channel_lab:main"
+
+[tool.setuptools]
+py-modules = ["channel_lab"]

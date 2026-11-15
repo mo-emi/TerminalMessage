@@ -1,0 +1,18 @@
+@startuml
+title Одиночная передача для измерения ошибок
+actor "Пользователь" as User
+participant "Клиент" as Client
+participant "TCP" as TCP
+participant "Сервер" as Server
+User -> Client : текст, схема кодирования, помеха
+Client -> Client : перевод UTF-8 в биты и кодирование
+Client -> Client : переворот битов по выбранной модели
+Client -> TCP : кадр с длиной и JSON
+TCP -> Server : доставка кадра
+Server -> Server : декодирование и восстановление текста
+Server -> TCP : ответ с текстом и восстановленными битами
+TCP -> Client : доставка ответа
+Client -> Client : сравнение закодированных и искажённых битов
+Client -> Client : сравнение исходных и восстановленных битов
+Client -> User : текст, ошибки, избыточность, кодовая скорость
+@enduml

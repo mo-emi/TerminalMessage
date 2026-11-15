@@ -1,0 +1,32 @@
+@startuml
+title Общий чат: доставка сообщения двум участникам
+actor "Участник А" as UserA
+participant "Клиент А" as ClientA
+participant "Сервер\nhandle_connection" as Server
+participant "ChatRoom" as Room
+participant "Поток записи А" as WriterA
+participant "Поток записи Б" as WriterB
+participant "Клиент Б" as ClientB
+actor "Участник Б" as UserB
+ClientA -> Server : join: имя + код приглашения
+Server -> ClientA : joined
+ClientB -> Server : join: имя + код приглашения
+Server -> ClientB : joined
+UserA -> ClientA : ввод сообщения
+ClientA -> ClientA : UTF-8, кодирование, помехи
+ClientA -> Server : chat: искажённые биты + схема
+ClientA -> ClientA : сравнить закодированные и искажённые биты
+ClientA -> UserA : число ошибок канала
+Server -> Server : receive(): декодировать в текст UTF-8
+Server -> Room : broadcast_message(имя, текст, схема)
+Room -> WriterA : enqueue(событие)
+Room -> WriterB : enqueue(событие)
+WriterA -> ClientA : send_frame(событие)
+WriterB -> ClientB : send_frame(событие)
+ClientA -> UserA : показать сообщение
+ClientB -> UserB : показать сообщение
+note right of Room
+  У каждого клиента своя очередь и поток записи.
+  Сервер не считает и не рассылает статистику ошибок.
+end note
+@enduml

@@ -1,0 +1,44 @@
+digraph ChannelLabContainers {
+  graph [
+    label="C4 — контейнеры системы channel-lab",
+    labelloc=t,
+    fontsize=24,
+    fontname="DejaVu Sans",
+    charset="UTF-8",
+    rankdir=TB,
+    bgcolor="white",
+    pad=0.25,
+    nodesep=0.45,
+    ranksep=0.55
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=18,
+        color="#324255", penwidth=1.4, margin="0.22,0.15"];
+  edge [fontname="DejaVu Sans", fontsize=16, color="#324255", arrowsize=0.8];
+
+  user [label="Человек: участник\nВвод в терминале", fillcolor="#F0F4F8"];
+  funnel [label="Внешняя система: Funnel\nTLS-вход (план)", fillcolor="#F3E8FF"];
+
+  subgraph cluster_channel_lab {
+    label="Система channel-lab";
+    fontname="DejaVu Sans";
+    fontsize=18;
+    color="#7194BA";
+    style="rounded";
+    bgcolor="#F8FBFF";
+
+    cli [label="CLI-клиент · Python\nКодирует, вносит помехи,\nсчитает ошибки", fillcolor="#D8EAFB"];
+    server [label="TCP-сервер · Python\nПроверяет код, декодирует,\nрассылает текст", fillcolor="#D8EAFB"];
+    store [label="SQLite · история\nТолько с --history-db", shape=cylinder, fillcolor="#E4F2E7"];
+  }
+
+  user -> cli [label="вводит сообщение"];
+  cli -> server [label="локально:\nTCP + JSON"];
+  cli -> funnel [label="извне: TLS"];
+  funnel -> server [label="TCP на localhost"];
+  server -> store [label="пишет / читает\nпри --history-db"];
+
+  legend [shape=note, fillcolor="#FAFAFA", color="#8895A5", fontsize=16,
+          label="Голубой — приложение; зелёный — хранилище; фиолетовый — внешний сервис.\nСтрелка — запрос. Ответ идёт по тому же соединению. Funnel не испытан извне."];
+  store -> legend [style=invis];
+  {rank=sink; legend;}
+}

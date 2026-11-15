@@ -1,0 +1,35 @@
+@startuml
+title UML — варианты использования channel-lab (терминальный интерфейс)
+left to right direction
+actor "Участник" as Participant
+actor "Владелец сервера" as Owner
+rectangle "channel-lab" {
+  usecase "Подключиться к\nобщему чату" as Connect
+  usecase "Отправить\nсообщение" as Chat
+  usecase "Получить сообщения\nучастников" as Receive
+  usecase "Выбрать код и\nмодель помех" as Choose
+  usecase "Передать сообщение\nв режиме send" as Send
+  usecase "Запустить\nлокальный сервер" as Start
+  usecase "Включить код\nприглашения" as Invite
+  usecase "Проверить статус\nсети" as Doctor
+  usecase "Запустить публикацию\nчерез Funnel" as Funnel
+}
+Participant --> Connect
+Participant --> Chat
+Participant --> Receive
+Participant --> Choose
+Participant --> Send
+Owner --> Start
+Owner --> Invite
+Owner --> Doctor
+Owner --> Funnel
+Owner --> Connect
+note right of Invite
+  Флаг --invite необязателен для локального сервера,
+  но обязателен для команды публикации Funnel.
+end note
+note right of Funnel
+  Возможность предусмотрена кодом.
+  Работа из другой сети пока не подтверждена.
+end note
+@enduml

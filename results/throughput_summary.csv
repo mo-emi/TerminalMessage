@@ -1,0 +1,10 @@
+scheme,noise,runs,source_bits,channel_bits,code_rate,median_elapsed_ms,median_correct_bit_goodput_bps,median_error_free_payload_goodput_bps,mean_result_ber,error_free_runs,python,platform,machine
+none,none,20,52000,52000,1.000,3.617,14375870.3,14375870.3,0.000000,20,3.14.4,Linux,x86_64
+none,every-fourth,20,52000,52000,1.000,3.962,9842010.4,0.0,0.250000,0,3.14.4,Linux,x86_64
+none,burst,20,52000,52000,1.000,3.632,14314343.4,0.0,0.000154,0,3.14.4,Linux,x86_64
+repeat3,none,20,52000,156000,0.333,16.419,3166883.8,3166883.8,0.000000,20,3.14.4,Linux,x86_64
+repeat3,every-fourth,20,52000,156000,0.333,16.920,3073248.8,3073248.8,0.000000,20,3.14.4,Linux,x86_64
+repeat3,burst,20,52000,156000,0.333,16.392,3172046.8,0.0,0.000058,0,3.14.4,Linux,x86_64
+repeat3-interleaved,none,20,52000,156000,0.333,28.051,1853764.7,1853764.7,0.000000,20,3.14.4,Linux,x86_64
+repeat3-interleaved,every-fourth,20,52000,156000,0.333,28.707,1358558.5,0.0,0.250000,0,3.14.4,Linux,x86_64
+repeat3-interleaved,burst,20,52000,156000,0.333,28.081,1851763.1,1851763.1,0.000000,20,3.14.4,Linux,x86_64
