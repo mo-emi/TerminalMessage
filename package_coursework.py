@@ -15,6 +15,7 @@ ROOT_FILES = (
     "package_coursework.py", "Пояснительная_записка_тема_21.pdf",
 )
 FOLDERS = {
+    "docs": {".md"},
     "diagrams": {".md", ".dot", ".svg", ".png", ".puml", ".bpmn"},
     "results": {".csv"},
     "tests": {".py"},
