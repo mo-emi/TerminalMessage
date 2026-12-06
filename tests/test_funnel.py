@@ -34,6 +34,23 @@ class FunnelTest(unittest.TestCase):
             "--tls-terminated-tcp=443", "tcp://127.0.0.1:9000"])
         self.assertIn("dada.example.ts.net --port 443 --tls --invite", output.getvalue())
 
+    def test_windows_starts_funnel_without_sudo(self):
+        tailscale = "C:/Program Files/Tailscale/tailscale.exe"
+        with (patch("channel_lab.sys.platform", "win32"),
+              patch("channel_lab.shutil.which", return_value=tailscale) as which,
+              patch("channel_lab.socket.create_connection", return_value=self.connection),
+              patch("channel_lab.send_frame"),
+              patch("channel_lab.recv_frame", return_value={
+                  "type": "health", "service": "channel-lab", "invite_required": True}),
+              patch("channel_lab.subprocess.run", side_effect=[
+                  self.status, subprocess.CompletedProcess([], 0)]) as run,
+              redirect_stdout(io.StringIO())):
+            run_funnel(9000)
+        which.assert_called_once_with("tailscale")
+        self.assertEqual(run.call_args_list[1].args[0], [
+            tailscale, "funnel", "--tls-terminated-tcp=443",
+            "tcp://127.0.0.1:9000"])
+
     def test_open_chat_is_not_published(self):
         with (patch("channel_lab.shutil.which", return_value="/usr/bin/tailscale"),
               patch("channel_lab.socket.create_connection", return_value=self.connection),

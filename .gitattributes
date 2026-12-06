@@ -2,3 +2,10 @@
 *.pptx filter=lfs diff=lfs merge=lfs -text
 *.whl filter=lfs diff=lfs merge=lfs -text
 *.zip filter=lfs diff=lfs merge=lfs -text
+
+# Current deliverables are stored directly in Git, so Download ZIP contains real files.
+/МДКП_ИДЕЯ_заполнено.pdf -filter -diff -merge -text
+/Пояснительная_записка_тема_21.pdf -filter -diff -merge -text
+/presentation/Защита_МДКП_тема_21_v5_чёрно-белая.pptx -filter -diff -merge -text
+/dist/channel_lab-0.3.4-py3-none-any.whl -filter -diff -merge -text
+/channel-lab-coursework-2026-12-06.zip -filter -diff -merge -text

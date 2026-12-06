@@ -12,23 +12,24 @@ digraph ChannelLabContainers {
     ranksep=0.55
   ];
   node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=18,
-        color="#324255", penwidth=1.4, margin="0.22,0.15"];
-  edge [fontname="DejaVu Sans", fontsize=16, color="#324255", arrowsize=0.8];
+        color="#333333", penwidth=1.4, margin="0.22,0.15"];
+  edge [fontname="DejaVu Sans", fontsize=16, color="#333333", arrowsize=0.8];
 
-  user [label="Человек: участник\nВвод в терминале", fillcolor="#F0F4F8"];
-  funnel [label="Внешняя система: Funnel\nTLS-вход (план)", fillcolor="#F3E8FF"];
+  user [label="Человек: участник\nВвод в терминале", fillcolor="#F2F2F2"];
+  funnel [label="Внешняя система: Funnel\nTLS-вход (план)", fillcolor="#E6E6E6"];
 
   subgraph cluster_channel_lab {
     label="Система channel-lab";
     fontname="DejaVu Sans";
     fontsize=18;
-    color="#7194BA";
+    color="#777777";
     style="rounded";
-    bgcolor="#F8FBFF";
+    bgcolor="#FAFAFA";
 
-    cli [label="CLI-клиент · Python\nКодирует, вносит помехи,\nсчитает ошибки", fillcolor="#D8EAFB"];
-    server [label="TCP-сервер · Python\nПроверяет код, декодирует,\nрассылает текст", fillcolor="#D8EAFB"];
-    store [label="SQLite · история\nТолько с --history-db", shape=cylinder, fillcolor="#E4F2E7"];
+    cli [label="CLI-клиент · Python\nUTF-8 → кодирование → помеха\nОшибки/BER канала; в send — ошибки/BER\nпосле декодирования и избыточность", fillcolor="#E0E0E0"];
+    server [label="TCP-сервер · Python\nПроверка входа → декодирование\nChatRoom → рассылка текста\nСтатистику ошибок не вычисляет", fillcolor="#E0E0E0"];
+    trials [label="Скрипты эксперимента · Python\nТе же кодер, помеха, декодер\nСбор BER, доли восстановлений,\nизбыточности → CSV", fillcolor="#E0E0E0"];
+    store [label="SQLite · история\nТолько с --history-db", shape=cylinder, fillcolor="#F2F2F2"];
   }
 
   user -> cli [label="вводит сообщение"];
@@ -36,9 +37,10 @@ digraph ChannelLabContainers {
   cli -> funnel [label="извне: TLS"];
   funnel -> server [label="TCP на localhost"];
   server -> store [label="пишет / читает\nпри --history-db"];
+  trials -> cli [style=dashed, label="общие функции\nканала"];
 
-  legend [shape=note, fillcolor="#FAFAFA", color="#8895A5", fontsize=16,
-          label="Голубой — приложение; зелёный — хранилище; фиолетовый — внешний сервис.\nСтрелка — запрос. Ответ идёт по тому же соединению. Funnel не испытан извне."];
+  legend [shape=note, fillcolor="#FAFAFA", color="#777777", fontsize=16,
+          label="Исполняемые части, хранилище и внешний сервис подписаны внутри фигур.\nСтрелка — запрос, пунктир — общий код. Ответ идёт по тому же TCP-соединению. Funnel не испытан извне."];
   store -> legend [style=invis];
   {rank=sink; legend;}
 }

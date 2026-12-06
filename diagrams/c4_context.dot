@@ -12,20 +12,20 @@ digraph ChannelLabContext {
     ranksep=0.55
   ];
   node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=18,
-        color="#324255", penwidth=1.4, margin="0.22,0.15"];
-  edge [fontname="DejaVu Sans", fontsize=15, color="#324255", arrowsize=0.8];
+        color="#333333", penwidth=1.4, margin="0.22,0.15"];
+  edge [fontname="DejaVu Sans", fontsize=15, color="#333333", arrowsize=0.8];
 
-  owner [label="Человек: владелец\nЗапускает сервер", fillcolor="#F0F4F8"];
-  friend [label="Человек: участник\nОбщается через CLI", fillcolor="#F0F4F8"];
-  system [label="Система: channel-lab\nОбщий чат и модель помех", fillcolor="#D8EAFB", penwidth=2];
-  tailscale [label="Внешняя система: Funnel\nПубличный TLS-вход (план)", fillcolor="#F3E8FF"];
+  owner [label="Человек: владелец\nЗапускает сервер", fillcolor="#F2F2F2"];
+  friend [label="Человек: участник\nОбщается через CLI", fillcolor="#F2F2F2"];
+  system [label="Система: channel-lab\nОбщий чат и модель помех", fillcolor="#E0E0E0", penwidth=2];
+  tailscale [label="Внешняя система: Funnel\nПубличный TLS-вход (план)", fillcolor="#E6E6E6"];
 
   owner -> system [label="запускает; задаёт\nкод приглашения"];
   friend -> system [label="использует чат"];
   system -> tailscale [label="публикует сервер\n(не проверено извне)"];
 
-  legend [shape=note, fillcolor="#FAFAFA", color="#8895A5", fontsize=12,
-          label="Серый — человек; голубой — наша система; фиолетовый — внешний сервис.\nСтрелка — направление действия. Внешний доступ не испытан."];
+  legend [shape=note, fillcolor="#FAFAFA", color="#777777", fontsize=12,
+          label="Тип каждой фигуры подписан внутри. Стрелка — направление действия.\nВнешний доступ не испытан."];
   tailscale -> legend [style=invis];
   {rank=sink; legend;}
 }

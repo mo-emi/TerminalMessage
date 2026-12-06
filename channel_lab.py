@@ -3,6 +3,7 @@
 import argparse
 import getpass
 import json
+import os
 import queue
 import random
 import secrets
@@ -12,11 +13,13 @@ import sqlite3
 import ssl
 import struct
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
 
 MAX_FRAME = 1_000_000
+MAX_MESSAGE_BYTES = 8_192
 MAX_CONNECTIONS = 64
 MAX_PENDING_EVENTS = 32
 SOCKET_IO_TIMEOUT = 10
@@ -26,6 +29,12 @@ SCHEMES = ("none", "repeat3", "repeat3-interleaved")
 
 def to_bits(message):
     return "".join(f"{byte:08b}" for byte in message.encode("utf-8"))
+
+
+def validate_message_size(message):
+    size = len(message.encode("utf-8"))
+    if not 1 <= size <= MAX_MESSAGE_BYTES:
+        raise ValueError(f"Message must contain 1 to {MAX_MESSAGE_BYTES} UTF-8 bytes")
 
 
 def from_bits(bits):
@@ -150,6 +159,8 @@ def receive(request):
     if len(bits) > MAX_FRAME or set(bits) - {"0", "1"}:
         raise ValueError("Bit stream must contain only zeroes and ones")
     restored = decode(bits, scheme)
+    if not 1 <= len(restored) // 8 <= MAX_MESSAGE_BYTES:
+        raise ValueError(f"Message must contain 1 to {MAX_MESSAGE_BYTES} UTF-8 bytes")
     message = from_bits(restored)
     if not message.isprintable():
         raise ValueError("Message must not contain control characters")
@@ -432,9 +443,8 @@ def run_server(host, port, private=False, history_db=None):
 
 def run_client(args):
     warn_coding_choice(args.scheme, args.noise)
+    validate_message_size(args.message)
     source = to_bits(args.message)
-    if not source:
-        raise ValueError("Message must not be empty")
     encoded = encode(source, args.scheme)
     damaged = corrupt(encoded, args.noise, args.burst_start, args.burst_length,
                       args.flip_probability, args.seed)
@@ -454,7 +464,10 @@ def run_client(args):
     if args.noise == "random":
         print(f"Flip probability: {args.flip_probability}; seed: {args.seed}")
     print(f"Channel bit errors: {differences(encoded, damaged)}/{len(encoded)}")
+    print(f"Channel BER:        {differences(encoded, damaged) / len(encoded):.6f}")
     print(f"Result bit errors:  {differences(source, restored)}/{len(source)}")
+    print(f"Result BER:         {differences(source, restored) / len(source):.6f}")
+    print(f"Fully restored:     {'yes' if source == restored else 'no'}")
     print(f"Redundancy factor:  {len(encoded) / len(source):.1f}x")
     print(f"Useful bit rate:    {len(source) / len(encoded):.3f}")
 
@@ -522,6 +535,11 @@ def run_chat(args):
                     break
                 if not message:
                     continue
+                try:
+                    validate_message_size(message)
+                except ValueError as exc:
+                    print(f"Input error: {exc}", flush=True)
+                    continue
                 source = to_bits(message)
                 encoded = encode(source, args.scheme)
                 damaged = corrupt(encoded, args.noise, args.burst_start,
@@ -529,7 +547,9 @@ def run_chat(args):
                                   args.seed)
                 send_frame(sock, {"type": "chat", "scheme": args.scheme,
                                   "bits": damaged})
-                print(f"Channel bit errors: {differences(encoded, damaged)}/{len(encoded)}")
+                channel_errors = differences(encoded, damaged)
+                print(f"Channel bit errors: {channel_errors}/{len(encoded)} "
+                      f"(BER {channel_errors / len(encoded):.6f})")
         except KeyboardInterrupt:
             pass
         finally:
@@ -541,6 +561,18 @@ def run_chat(args):
             reader.join(timeout=1)
 
 
+def find_tailscale_executable():
+    executable = shutil.which("tailscale")
+    if executable or sys.platform != "win32":
+        return executable
+    for folder in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
+        if folder:
+            candidate = Path(folder) / "Tailscale" / "tailscale.exe"
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
 def run_doctor(args):
     """Check local prerequisites without changing Tailscale or firewall state."""
     try:
@@ -550,7 +582,7 @@ def run_doctor(args):
         print(f"TCP {args.host}:{args.port}: нет соединения ({exc}).")
         print("Запустите сервер и проверьте адрес и порт.")
 
-    tailscale = shutil.which("tailscale")
+    tailscale = find_tailscale_executable()
     if tailscale is None:
         print("Tailscale: команда не найдена. Для внешнего доступа установите Tailscale на сервере.")
         return
@@ -579,8 +611,12 @@ def run_doctor(args):
                 print("Funnel: нет подтверждённого активного адреса; "
                       "проверьте 'tailscale funnel status'.")
         elif state == "NeedsLogin":
-            print("Компьютер ещё не вошёл в Tailscale. Выполните sudo tailscale up,")
-            print("откройте текущую ссылку из tailscale status и завершите вход.")
+            if sys.platform == "win32":
+                print("Компьютер ещё не вошёл в Tailscale. Откройте значок Tailscale")
+                print("в области уведомлений Windows и выберите Log in.")
+            else:
+                print("Компьютер ещё не вошёл в Tailscale. Выполните sudo tailscale up,")
+                print("откройте текущую ссылку из tailscale status и завершите вход.")
         else:
             print("Проверьте tailscale status перед включением Funnel.")
     except (OSError, subprocess.TimeoutExpired, ValueError):
@@ -589,7 +625,7 @@ def run_doctor(args):
 
 def run_funnel(port, external_port=443):
     """Publish an already running loopback chat through Tailscale's TLS terminator."""
-    tailscale = shutil.which("tailscale")
+    tailscale = find_tailscale_executable()
     if tailscale is None:
         raise ValueError("Tailscale не найден. Установите его на компьютере-сервере.")
     try:
@@ -603,6 +639,9 @@ def run_funnel(port, external_port=443):
         raise ValueError("Не удалось проверить Tailscale. "
                          "Проверьте 'tailscale status'.") from exc
     if status.get("BackendState") != "Running":
+        if sys.platform == "win32":
+            raise ValueError("Tailscale ещё не подключён. Войдите через значок Tailscale "
+                             "в области уведомлений Windows и проверьте 'tailscale status'.")
         raise ValueError("Tailscale ещё не подключён. Выполните 'sudo tailscale up', "
                          "завершите вход и проверьте 'tailscale status'.")
     try:
@@ -618,9 +657,15 @@ def run_funnel(port, external_port=443):
     if not health.get("invite_required"):
         raise ValueError("На сервере не включён код приглашения. "
                          "Перезапустите его с 'channel-lab server --invite'.")
-    sudo = shutil.which("sudo")
-    if sudo is None:
-        raise ValueError("Команда sudo не найдена; запустите Tailscale Funnel вручную.")
+    if sys.platform == "win32":
+        command = [tailscale, "funnel", f"--tls-terminated-tcp={external_port}",
+                   f"tcp://127.0.0.1:{port}"]
+    else:
+        sudo = shutil.which("sudo")
+        if sudo is None:
+            raise ValueError("Команда sudo не найдена; запустите Tailscale Funnel вручную.")
+        command = [sudo, tailscale, "funnel", f"--tls-terminated-tcp={external_port}",
+                   f"tcp://127.0.0.1:{port}"]
     dns_name = (status.get("Self") or {}).get("DNSName", "").rstrip(".")
     print(f"Локальный сервер: 127.0.0.1:{port}", flush=True)
     print("TLS: включён на публичном входе; сертификат проверяется клиентом.",
@@ -632,8 +677,6 @@ def run_funnel(port, external_port=443):
         print(f"Команда для друга после подтверждения Funnel: channel-lab connect "
               f"{dns_name} --port {external_port} --tls --invite --name Никита",
               flush=True)
-    command = [sudo, tailscale, "funnel", f"--tls-terminated-tcp={external_port}",
-               f"tcp://127.0.0.1:{port}"]
     try:
         result = subprocess.run(command)
     except OSError as exc:

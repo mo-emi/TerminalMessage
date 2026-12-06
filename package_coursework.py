@@ -5,12 +5,12 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parent
-ARCHIVE = ROOT.parent / "channel-lab-coursework-2026-11-15.zip"
+ARCHIVE = ROOT.parent / "channel-lab-coursework-2026-12-06.zip"
 ROOT_FILES = (
-    ".gitignore", "pyproject.toml", "channel_lab.py", "README.md",
+    ".gitignore", ".gitattributes", "pyproject.toml", "channel_lab.py", "README.md",
     "БЫСТРЫЙ_СТАРТ.md", "CONCEPT.md", "TECHNICAL_SPEC.md", "PASSPORT.md",
     "COURSEWORK_PLAN.md", "PLAN.md", "DEFENSE.md", "VERIFICATION.md",
-    "build_report.py",
+    "build_report.py", "build_idea.py", "МДКП_ИДЕЯ_заполнено.pdf",
     "experiment.py", "random_experiment.py", "throughput_experiment.py",
     "package_coursework.py", "Пояснительная_записка_тема_21.pdf",
 )
@@ -33,7 +33,9 @@ def included_files():
         for path in sorted((ROOT / folder).iterdir()):
             if path.is_file() and path.suffix in suffixes:
                 if folder == "dist" and not path.name.startswith(
-                        "channel_lab-0.3.1-"):
+                        "channel_lab-0.3.4-"):
+                    continue
+                if folder == "presentation" and path.name != "Защита_МДКП_тема_21_v5_чёрно-белая.pptx":
                     continue
                 yield path
 

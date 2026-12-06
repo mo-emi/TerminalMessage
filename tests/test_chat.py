@@ -11,8 +11,8 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from channel_lab import (ChatClient, ChatRoom, corrupt, encode, recv_frame,
-                         send_frame, to_bits)
+from channel_lab import (MAX_PENDING_EVENTS, ChatClient, ChatRoom, corrupt,
+                         encode, recv_frame, send_frame, to_bits)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,6 +136,11 @@ class ChatIntegrationTest(unittest.TestCase):
                 rejected.settimeout(2)
                 send_frame(rejected, {"type": "join", "name": "Игорь"})
                 self.assertIn("error", recv_frame(rejected))
+            with socket.create_connection(("127.0.0.1", private_port), 2) as wrong:
+                wrong.settimeout(2)
+                send_frame(wrong, {"type": "join", "name": "Игорь",
+                                   "invite": "wrong-code"})
+                self.assertIn("error", recv_frame(wrong))
             with socket.create_connection(("127.0.0.1", private_port), 2) as accepted:
                 accepted.settimeout(2)
                 send_frame(accepted, {"type": "join", "name": "Игорь",
@@ -174,6 +179,38 @@ class ChatIntegrationTest(unittest.TestCase):
             client.stdin.close()
             client.stdout.close()
             client.stderr.close()
+
+    def test_departure_notifies_remaining_client_without_stopping_chat(self):
+        with socket.create_connection(("127.0.0.1", self.port), 2) as second:
+            second.settimeout(2)
+            send_frame(self.first, {"type": "join", "name": "Игорь"})
+            self.assertEqual(recv_frame(self.first)["type"], "joined")
+            recv_frame(self.first)
+            send_frame(second, {"type": "join", "name": "Никита"})
+            self.assertEqual(recv_frame(second)["type"], "joined")
+            recv_frame(self.first)
+            recv_frame(second)
+            self.first.close()
+            departure = recv_frame(second)
+            self.assertEqual(departure["type"], "notice")
+            self.assertIn("Игорь left", departure["message"])
+            send_frame(second, {"type": "chat", "scheme": "none",
+                                "bits": to_bits("Продолжаем")})
+            self.assertEqual(recv_frame(second)["message"], "Продолжаем")
+
+    def test_connection_limit_rejects_sixty_fifth_connection(self):
+        occupied = []
+        try:
+            for _ in range(63):
+                occupied.append(socket.create_connection(
+                    ("127.0.0.1", self.port), timeout=2))
+            time.sleep(0.2)  # Let the server accept all occupied sockets.
+            with socket.create_connection(("127.0.0.1", self.port), 2) as extra:
+                extra.settimeout(2)
+                self.assertEqual(extra.recv(1), b"")
+        finally:
+            for connection in occupied:
+                connection.close()
 
     def test_two_terminal_clients_exchange_message(self):
         def start(name):
@@ -282,6 +319,21 @@ class ChatIntegrationTest(unittest.TestCase):
 
 
 class BroadcastTest(unittest.TestCase):
+    def test_full_outbox_disconnects_only_that_client(self):
+        class FakeSocket:
+            def __init__(self):
+                self.shutdown_called = False
+
+            def shutdown(self, how):
+                self.shutdown_called = True
+
+        connection = FakeSocket()
+        slow = ChatClient(connection, "slow")
+        for number in range(MAX_PENDING_EVENTS + 1):
+            slow.enqueue({"type": "notice", "message": str(number)})
+        self.assertTrue(slow.closed.is_set())
+        self.assertTrue(connection.shutdown_called)
+
     def test_slow_reader_does_not_block_other_participants(self):
         class FakeSocket:
             def __init__(self, blocked=False):
